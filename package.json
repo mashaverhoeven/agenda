@@ -1,0 +1,14 @@
+{
+  "name": "agenda-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agenda-app: weekagenda met kleuren per soort afspraak",
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/assets": "^3.0.5"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "appId": "nl.eigen.agenda",
+  "appName": "Agenda",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#F4F1EA" }
+}
