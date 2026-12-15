@@ -6,14 +6,10 @@ on:
     branches: [main]
     paths: ['www/**', 'ios/**', 'capacitor.config.json', 'package.json']
 
-# Vier soorten Macs tegelijk proberen: de eerste die vrij is, bouwt de app.
+# Intel-Mac: die is wel beschikbaar (de Apple-chip-Macs blijven in de wachtrij hangen).
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        mac: [macos-15-intel, macos-26-intel, macos-15, macos-26]
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -47,5 +43,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Agenda-ipa-${{ matrix.mac }}
+          name: Agenda-ipa
           path: Agenda.ipa
