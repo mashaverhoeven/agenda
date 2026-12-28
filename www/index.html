@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <title>Agenda</title>
+<meta name="claude:search" content="Een schermvullende weekagenda voor de telefoon, zoals Easy Calendar: maandag tot woensdag links, donderdag tot zondag rechts, met gelijklopende lijnen tussen de dagen. Bovenin staan maand, jaar en weeknummer, en een tandwiel voor zoeken, filteren, lettergrootte, soorten en backup. Vegen wisselt van week.">
 <style>
 /* Zelfde kleuren, letters en vormen als Taken en Maandlasten */
 :root{
@@ -28,31 +29,37 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-body{padding-top:var(--safe-t);padding-bottom:calc(66px + var(--safe-b));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body{padding-top:var(--safe-t);padding-bottom:var(--safe-b);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 body.weekmode{height:100vh;height:100dvh;overflow:hidden}
-body.weekmode header.top h1{font-size:clamp(21px,6.6vw,27px)}
+body.weekmode header.top h1{font-size:clamp(18px,5.8vw,25px);cursor:pointer}
+header.top h1 .wk{font-weight:600;color:var(--muted)}
+.infobar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 6px 4px;flex:none}
+.infobar .fpill{border:none;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;padding:4px 10px}
 button{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums}
 header.top{padding:14px 18px 4px;display:flex;align-items:center;gap:8px}
 header.top .ttl{flex:1;min-width:0}
 header.top h1{margin:0;font-size:30px;letter-spacing:-.02em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .sub{color:var(--muted);font-size:14px;margin-top:2px}
-main{padding:4px 14px 10px;flex:1;display:flex;flex-direction:column;min-height:0}
+main{padding:4px 14px 24px;flex:1;display:flex;flex-direction:column;min-height:0}
+body.weekmode main{padding:2px 0 0}
+body.weekmode header.top{padding:10px 12px 2px}
 .view{display:none}.view.active{display:block}
 #v-week.active{display:flex;flex-direction:column;flex:1;min-height:0}
 
 .iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);
   display:grid;place-items:center;font-size:18px;cursor:pointer;padding:0;flex:none}
 .iconbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .iconbtn.add{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.todaybtn{border:none;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:4px 8px;cursor:pointer}
+.todaybtn{border:none;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:4px 4px 4px 6px;cursor:pointer}
 .todaybtn[disabled]{color:var(--muted);opacity:.5;cursor:default}
 
 /* week-wisselaar */
-.weekbar{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px;gap:6px}
+.weekbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px;gap:6px;padding:0 12px}
 .weekbar .mid{flex:1;min-width:0;text-align:center}
 .weekbar .lbl{font-weight:700;font-size:17px}
-.weekbar .k{color:var(--muted);font-size:13px}
+.weekbar .fpill{border:none;cursor:pointer;margin-left:6px;vertical-align:2px;font:inherit;font-size:12px;font-weight:600}
 .weekbar .iconbtn{width:36px;height:36px}
 
 /* soortfilter (ook de legenda van de kleuren) */
@@ -69,27 +76,38 @@ main{padding:4px 14px 10px;flex:1;display:flex;flex-direction:column;min-height:
 .chip.edit{padding:6px 10px;color:var(--accent)}
 .chip.edit svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* weekraster: links ma–do, rechts vr–zo (die krijgen elk meer ruimte) */
-.wgrid{flex:1;min-height:420px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(12,minmax(0,1fr));
-  gap:6px;touch-action:pan-y}
-.dcell{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;min-height:0;min-width:0}
-.dhead{display:flex;align-items:baseline;gap:6px;padding:5px 9px 4px;border-bottom:1px solid var(--line);flex:none}
-.dhead span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.dhead b{font-size:16px;font-weight:700}
-.dhead small{margin-left:auto;font-size:11px;color:var(--muted);font-weight:600}
+/* weekraster: links ma–wo, rechts do–zo; de dagen sluiten op elkaar aan, met een lijn ertussen */
+.wgrid{flex:1;min-height:420px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr) minmax(0,.7fr);
+  gap:0;touch-action:pan-y;background:var(--card);border-top:1px solid var(--line);overflow:hidden}
+.dcell{background:var(--card);border-bottom:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;cursor:pointer;min-height:0;min-width:0}
+.dcell.left{border-right:1px solid var(--line)}
+.dcell.last{border-bottom:none}
+.dhead{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:5px 9px 4px;border-bottom:1px solid var(--line);flex:none;white-space:nowrap}
+.dhead span{font-size:calc(13px * var(--fs,1));color:var(--ink);font-weight:700;text-transform:uppercase;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dhead b{font-size:calc(16px * var(--fs,1));font-weight:700;flex:none}
+.dhead small{font-size:11px;color:var(--muted);font-weight:600}
 .dcell.weekend .dhead{background:color-mix(in srgb,var(--bg) 70%,var(--card))}
-.dcell.today{border-color:var(--accent);box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 22%,transparent)}
+.dcell.today{background:color-mix(in srgb,var(--accent-soft) 45%,var(--card))}
 .dcell.today .dhead{background:var(--accent);border-bottom-color:var(--accent)}
 .dcell.today .dhead span,.dcell.today .dhead b,.dcell.today .dhead small{color:var(--on-accent)}
 .dcell.past .evs{opacity:.5}
-.dcell.past .dhead b{color:var(--muted)}
+.hintline{padding:0 12px 8px}
+.dcell.past .dhead b,.dcell.past .dhead span{color:var(--muted)}
 .evs{flex:1;min-height:0;padding:5px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
-.ev{display:flex;gap:5px;align-items:baseline;font-size:12.5px;line-height:1.25;padding:3px 7px;border-radius:7px;
-  background:var(--c);color:var(--con);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);white-space:nowrap;overflow:hidden;flex:none;cursor:pointer}
+.ev{display:flex;gap:6px;align-items:center;font-size:calc(12.5px * var(--fs,1));line-height:1.25;padding:2px 3px;border-radius:7px;
+  background:transparent;color:var(--ink);white-space:nowrap;overflow:hidden;flex:none;cursor:pointer}
 .ev[hidden]{display:none}
-.ev .tm{font-weight:700;color:var(--con);opacity:.8;font-size:11.5px;font-variant-numeric:tabular-nums;flex:none}
-.ev .tt{overflow:hidden;text-overflow:ellipsis;font-weight:600;min-width:0}
-.ev.ad .tt{font-weight:750}
+.ev,.item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ev.dragging{transform:scale(1.05);background:var(--card);box-shadow:0 6px 16px rgba(0,0,0,.28);position:relative;z-index:3;opacity:1}
+.ev.ad.dragging{background:var(--c)}
+.item.dragging{background:var(--accent-soft);box-shadow:0 6px 16px rgba(0,0,0,.18);position:relative;z-index:3}
+.reordering{cursor:grabbing}
+/* afspraak met tijd: alleen de tijd in de kleur van de soort */
+.ev .tm{font-weight:650;background:var(--c);color:var(--con);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);padding:1px 6px;border-radius:99px;font-size:calc(11.5px * var(--fs,1));font-variant-numeric:tabular-nums;flex:none}
+.ev .tt{overflow:hidden;text-overflow:ellipsis;font-weight:500;min-width:0}
+/* hele dag: de hele regel in de kleur van de soort */
+.ev.ad{background:var(--c);color:var(--con);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);padding:3px 7px}
+.ev.ad .tt{font-weight:650}
 .more{font-size:11.5px;color:var(--muted);font-weight:700;padding:0 4px;flex:none}
 
 .hintline{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0;flex:none}
@@ -120,16 +138,12 @@ main{padding:4px 14px 10px;flex:1;display:flex;flex-direction:column;min-height:
   font-weight:650;font-size:15px;cursor:pointer}
 .addbtn2:active{background:var(--accent-soft)}
 
-/* tabbalk */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);
-  background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safe-b));z-index:10}
-nav.tabs button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;
-  font-size:11px;color:var(--muted);padding:4px 0;cursor:pointer;position:relative}
-nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav.tabs button.on{color:var(--accent)}
-nav.tabs .badge{position:absolute;top:0;left:calc(50% + 8px);background:var(--warn);color:#fff;font-size:10px;
-  font-weight:700;border-radius:99px;min-width:16px;height:16px;line-height:16px;padding:0 4px}
+/* keuzeknoppen (lettergrootte) */
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{border:none;background:none;border-radius:9px;padding:9px 2px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fsprev{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.fsprev .evs{display:flex;flex-direction:column;gap:3px;padding:5px}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
@@ -191,7 +205,7 @@ nav.tabs .badge{position:absolute;top:0;left:calc(50% + 8px);background:var(--wa
 .backupstatus.ok{background:var(--accent-soft);color:var(--accent)}
 .backupstatus.warn{background:var(--warn-soft);color:var(--warn)}
 .backupstatus small{font-weight:400}
-.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%) translateY(20px);
+.toast{position:fixed;left:50%;bottom:calc(28px + var(--safe-b));transform:translateX(-50%) translateY(20px);
   background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;
   transition:all .2s;z-index:30;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1;transform:translateX(-50%)}
@@ -204,20 +218,747 @@ nav.tabs .badge{position:absolute;top:0;left:calc(50% + 8px);background:var(--wa
 </header>
 <main>
   <section class="view active" id="v-week"></section>
-  <section class="view" id="v-list"></section>
   <section class="view" id="v-settings"></section>
 </main>
 
-<nav class="tabs">
-  <button data-tab="week" class="on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M12 10v11M3.5 15.5h17"/></svg>Week</button>
-  <button data-tab="list"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg>Lijst<span class="badge" id="b-list" hidden></span></button>
-  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Instellingen</button>
-</nav>
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div id="sheet-body"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="app.js"></script>
+<script>
+'use strict';
+/* Versie: verhoog bij elke wijziging */
+const APP_VERSION = '2.2';
+const APP_DATE = '2026-12-20';
+
+/* ============ Kleuren voor de soorten afspraken ============
+   15 kleuren: donkere (met witte letters) en pastel (met donkere letters in dezelfde tint).
+   Elke kleur: [vlak, letters]. Een soort kan ook een eigen kleur hebben ('#rrggbb'). */
+const COLORS = {
+  bordeaux:   { name: 'Bordeaux',    c: ['#7B1E34', '#FFFFFF'] },
+  roze:       { name: 'Roze',        c: ['#F2C9D3', '#6E1A2E'] },
+  nachtblauw: { name: 'Nachtblauw',  c: ['#24456B', '#FFFFFF'] },
+  lichtblauw: { name: 'Lichtblauw',  c: ['#C9DDF0', '#21476E'] },
+  bosgroen:   { name: 'Bosgroen',    c: ['#2E5E45', '#FFFFFF'] },
+  mint:       { name: 'Mint',        c: ['#C8E6D4', '#22553A'] },
+  roest:      { name: 'Roest',       c: ['#A8481B', '#FFFFFF'] },
+  perzik:     { name: 'Perzik',      c: ['#F8D5BE', '#8A3D14'] },
+  aubergine:  { name: 'Aubergine',   c: ['#4E2E6E', '#FFFFFF'] },
+  lila:       { name: 'Lila',        c: ['#DDD0F0', '#4A2E73'] },
+  petrol:     { name: 'Petrol',      c: ['#1D5F63', '#FFFFFF'] },
+  aqua:       { name: 'Aqua',        c: ['#C5E8E8', '#1D5458'] },
+  antraciet:  { name: 'Antraciet',   c: ['#3A3F3C', '#FFFFFF'] },
+  zandgeel:   { name: 'Zandgeel',    c: ['#F1E1AE', '#6B5410'] },
+  salie:      { name: 'Salie',       c: ['#D9E2CF', '#3F5232'] },
+};
+// kleuren van versie 1.0 omzetten
+const OLD_COLORS = { blauw: 'nachtblauw', groen: 'bosgroen', oranje: 'roest', paars: 'aubergine', oker: 'zandgeel', bruin: 'roest', grijs: 'antraciet' };
+const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+// eigen kleur: letters automatisch donker (zelfde tint) of wit, afhankelijk van hoe licht de kleur is
+function inkFor(hex) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (lum < 0.6) return '#FFFFFF';
+  const dk = v => Math.round(v * 0.38).toString(16).padStart(2, '0');
+  return '#' + dk(r) + dk(g) + dk(b);
+}
+const colorPair = key => {
+  if (typeof key === 'string' && /^#[0-9a-f]{6}$/i.test(key)) return [key, inkFor(key)];
+  return (COLORS[key] || COLORS[OLD_COLORS[key]] || COLORS.antraciet).c;
+};
+const cvars = key => { const [bg, ink] = colorPair(key); return `--c:${bg};--con:${ink}`; };
+
+/* ============ Opslag ============ */
+const KEY = 'agenda-app-v1';
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+/* events: { id, title, type, date:'JJJJ-MM-DD', endDate (t/m, alleen bij hele dag), allDay, start:'UU:MM', end:'UU:MM',
+             repeat:'none'|'day'|'week'|'2week'|'month'|'year', until:'JJJJ-MM-DD'|'', skip:[datums], loc, note }
+   types:  { id, name, color } */
+const defaultTypes = () => ([
+  { id: 'prive', name: 'Privé', color: 'bordeaux' },
+  { id: 'werk', name: 'Werk', color: 'lichtblauw' },
+  { id: 'familie', name: 'Familie', color: 'bosgroen' },
+  { id: 'verjaardag', name: 'Verjaardag', color: 'roze' },
+  { id: 'vrijetijd', name: 'Vrije tijd', color: 'zandgeel' },
+]);
+const seed = () => ({ version: 1, events: [], types: defaultTypes(), settings: {}, order: {} });
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { state = seed(); }
+function normalize() {
+  if (!Array.isArray(state.events)) state.events = [];
+  if (!Array.isArray(state.types) || !state.types.length) state.types = defaultTypes();
+  state.settings = { ...(state.settings || {}) };
+  // eigen volgorde per dag: { 'JJJJ-MM-DD': [afspraak-id's] }
+  if (!state.order || typeof state.order !== 'object' || Array.isArray(state.order)) state.order = {};
+  // versie 1.1: nieuwe kleuren, 'Gezondheid' weg als er geen afspraken van zijn
+  if (!state.settings.v11) {
+    state.types.forEach(t => { if (OLD_COLORS[t.color]) t.color = OLD_COLORS[t.color]; });
+    const gz = state.types.find(t => t.id === 'gezondheid');
+    if (gz && state.types.length > 1 && !(state.events || []).some(e => e.type === 'gezondheid')) state.types = state.types.filter(t => t !== gz);
+    state.settings.v11 = true;
+  }
+  state.events.forEach(e => { e.skip = Array.isArray(e.skip) ? e.skip : []; e.repeat = e.repeat || 'none'; e.until = e.until || ''; e.endDate = e.endDate || ''; });
+}
+normalize();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Opslaan mislukt'); } };
+save();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ============ Hulpfuncties ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => iso(new Date());
+const MONTHS = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const MONTHS_L = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const DAYNAMES = ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
+const SHORT = ['ma','di','wo','do','vr','za','zo'];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtDate = s => { const d = parseISO(s); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const fmtDateY = s => { const d = parseISO(s); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtLong = s => { const d = parseISO(s); return `${cap(DAYNAMES[wd(s) - 1])} ${d.getDate()} ${MONTHS_L[d.getMonth()]}`; };
+const wd = s => (parseISO(s).getDay() + 6) % 7 + 1;            // 1 = maandag … 7 = zondag
+const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
+const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
+const weekStart = s => addDays(s, 1 - wd(s));
+const weekNo = s => { const th = addDays(s, 4 - wd(s)); const y = parseISO(th).getFullYear(); return Math.floor(diffDays(`${y}-01-01`, th) / 7) + 1; };
+const toMin = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
+const fromMin = m => { m = Math.max(0, Math.min(23 * 60 + 59, m)); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+const typeOf = id => state.types.find(t => t.id === id) || state.types[0];
+
+/* ============ Wanneer valt een afspraak? ============ */
+function startsOn(ev, d) {
+  if (d < ev.date) return false;
+  if (ev.until && d > ev.until) return false;
+  if (ev.skip.includes(d)) return false;
+  const n = diffDays(ev.date, d);
+  switch (ev.repeat) {
+    case 'day': return true;
+    case 'week': return n % 7 === 0;
+    case '2week': return n % 14 === 0;
+    case 'month': return parseISO(d).getDate() === parseISO(ev.date).getDate();
+    case 'year': { const a = parseISO(d), b = parseISO(ev.date); return a.getDate() === b.getDate() && a.getMonth() === b.getMonth(); }
+    default: return n === 0;
+  }
+}
+const spanLen = ev => (ev.allDay && ev.endDate && ev.endDate > ev.date) ? diffDays(ev.date, ev.endDate) : 0;
+// geeft de begindatum van de keer dat deze afspraak op dag d valt (of null)
+function occursOn(ev, d) {
+  const len = spanLen(ev);
+  for (let k = 0; k <= len; k++) { const s = addDays(d, -k); if (startsOn(ev, s)) return s; }
+  return null;
+}
+function eventsOn(d, useFilter = true) {
+  const out = [];
+  for (const ev of state.events) {
+    if (useFilter && filter !== 'all' && ev.type !== filter) continue;
+    const occ = occursOn(ev, d);
+    if (occ) out.push({ ev, occ, d });
+  }
+  out.sort((a, b) => (b.ev.allDay - a.ev.allDay) || (spanLen(b.ev) - spanLen(a.ev)) ||
+    (a.ev.allDay ? 0 : toMin(a.ev.start) - toMin(b.ev.start)) || a.ev.title.localeCompare(b.ev.title, 'nl'));
+  return applyOrder(d, out);
+}
+// zelf gesleepte volgorde toepassen; nieuwe afspraken komen op hun tijd tussen de rest
+function applyOrder(d, def) {
+  const ord = state.order[d];
+  if (!ord || !ord.length) return def;
+  const pos = new Map(ord.map((id, i) => [id, i]));
+  const di = new Map(def.map((o, i) => [o.ev.id, i]));
+  const res = def.filter(o => pos.has(o.ev.id)).sort((a, b) => pos.get(a.ev.id) - pos.get(b.ev.id));
+  // een nieuwe afspraak komt direct na de afspraak die er qua tijd vóór valt
+  for (const u of def.filter(o => !pos.has(o.ev.id))) {
+    let at = -1, best = -1;
+    res.forEach((o, i) => { const k = di.get(o.ev.id); if (k < di.get(u.ev.id) && k > best) { best = k; at = i; } });
+    res.splice(at + 1, 0, u);
+  }
+  return res;
+}
+function saveOrder(d, ids) {
+  state.order[d] = ids; save(); render();
+  if ($('#sheet').classList.contains('on') && $('#daylist')) openDay(d);
+}
+/* ============ Slepen binnen een dag ============
+   Afspraak even vasthouden (ca. 0,4 sec), dan omhoog of omlaag schuiven. */
+let dragActive = false;
+document.addEventListener('touchmove', e => { if (dragActive) e.preventDefault(); }, { passive: false });
+function enableReorder(box, sel, d) {
+  let timer = null, drag = null, x0 = 0, y0 = 0, before = '';
+  const ids = () => [...box.querySelectorAll(sel)].map(x => x.dataset.ev);
+  box.addEventListener('contextmenu', e => { if (e.target.closest(sel)) e.preventDefault(); });
+  box.addEventListener('pointerdown', e => {
+    const it = e.target.closest(sel);
+    if (!it || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    x0 = e.clientX; y0 = e.clientY; clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      if (filter !== 'all') { toast('Zet het filter op Alles om te slepen'); blockClick = Date.now(); return; }
+      if (box.querySelectorAll(sel).length < 2) return;
+      drag = it; before = ids().join(','); dragActive = true;
+      it.classList.add('dragging'); box.classList.add('reordering');
+      try { box.setPointerCapture(e.pointerId); } catch {}
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, 400);
+  });
+  box.addEventListener('pointermove', e => {
+    if (!drag) { if (timer && (Math.abs(e.clientX - x0) > 8 || Math.abs(e.clientY - y0) > 8)) { clearTimeout(timer); timer = null; } return; }
+    const items = [...box.querySelectorAll(sel)].filter(x => !x.hidden && x !== drag);
+    for (const x of items) {
+      const r = x.getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) { if (x.previousElementSibling !== drag) box.insertBefore(drag, x); return; }
+    }
+    const last = items[items.length - 1];
+    if (last && last.nextElementSibling !== drag) last.after(drag);
+  });
+  const end = () => {
+    clearTimeout(timer); timer = null;
+    if (!drag) return;
+    drag.classList.remove('dragging'); box.classList.remove('reordering');
+    drag = null; dragActive = false; blockClick = Date.now();
+    const now = ids();
+    if (now.join(',') !== before) { saveOrder(d, now); toast('Volgorde aangepast'); }
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+}
+function timeText(o) {
+  const ev = o.ev;
+  if (ev.allDay) {
+    const len = spanLen(ev);
+    if (!len) return 'Hele dag';
+    return `Hele dag · ${fmtDate(o.occ)} t/m ${fmtDate(addDays(o.occ, len))}`;
+  }
+  return ev.end && ev.end !== ev.start ? `${ev.start} – ${ev.end}` : ev.start;
+}
+const REPEATS = { none: 'Niet herhalen', day: 'Elke dag', week: 'Elke week', '2week': 'Elke 2 weken', month: 'Elke maand', year: 'Elk jaar' };
+
+/* ============ Algemeen ============ */
+let tab = 'week';
+let weekOf = weekStart(today());
+let filter = 'all';
+let query = '';
+let blockClick = 0;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1800); }
+function openSheet(html, onMount) { $('#sheet-body').innerHTML = html; $('#sheet').classList.add('on'); $('#scrim').classList.add('on'); $('#sheet').scrollTop = 0; onMount && onMount($('#sheet-body')); }
+function closeSheet() { $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); }
+$('#scrim').onclick = closeSheet;
+
+const ICON = {
+  left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+  filter: '<svg viewBox="0 0 24 24"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
+};
+
+/* ============ Week ============ */
+function weekTitle(ws) {
+  const a = parseISO(ws), b = parseISO(addDays(ws, 6));
+  if (a.getMonth() === b.getMonth()) return `${cap(MONTHS_L[a.getMonth()])} ${a.getFullYear()}`;
+  if (a.getFullYear() === b.getFullYear()) return `${cap(MONTHS[a.getMonth()])} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}`;
+  return `${cap(MONTHS[a.getMonth()])} ${a.getFullYear()} – ${MONTHS[b.getMonth()]} ${b.getFullYear()}`;
+}
+function evHTML(o, d) {
+  const ev = o.ev, t = typeOf(ev.type);
+  const tm = ev.allDay ? '' : `<span class="tm">${ev.start}</span>`;
+  return `<div class="ev ${ev.allDay ? 'ad' : ''}" style="${cvars(t.color)}" data-ev="${ev.id}" data-occ="${o.occ}" data-d="${d}">${tm}<span class="tt">${esc(ev.title)}</span></div>`;
+}
+function renderWeek() {
+  const v = $('#v-week'), ws = weekOf, t = today();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const thisWeek = ws === weekStart(t);
+  // titel: maand jaar  |  Week nn  (tik erop om terug te gaan naar deze week)
+  $('#title').innerHTML = `${esc(weekTitle(ws))}<span class="wk">&nbsp;&nbsp;|&nbsp;&nbsp;Week ${weekNo(ws)}</span>`;
+  $('#title').onclick = () => { if (tab === 'week' && !thisWeek) { weekOf = weekStart(today()); render(); } };
+  $('#hdr-actions').innerHTML = `<button class="iconbtn" id="w-set" aria-label="Instellingen">${ICON.gear}</button>`;
+  const ft = filter !== 'all' ? state.types.find(x => x.id === filter) : null;
+  // 4 gelijke rijen: links ma, di, wo (wo = 2 rijen), rechts do, vr, za, zo
+  const POS = [[1, '1'], [1, '2'], [1, '3 / span 2'], [2, '1'], [2, '2'], [2, '3'], [2, '4']];
+  const cells = days.map((d, i) => {
+    const dd = parseISO(d), list = eventsOn(d);
+    const [col, row] = POS[i];
+    return `<div class="dcell ${i < 3 ? 'left' : ''} ${i === 2 || i === 6 ? 'last' : ''} ${i >= 5 ? 'weekend' : ''} ${d === t ? 'today' : ''} ${d < t ? 'past' : ''}" style="grid-column:${col};grid-row:${row}" data-day="${d}">
+      <div class="dhead"><span>${cap(DAYNAMES[i])}</span><b>${dd.getDate()}</b></div>
+      <div class="evs">${list.map(o => evHTML(o, d)).join('')}</div>
+    </div>`;
+  }).join('');
+  const total = state.events.length;
+  // smalle balk, alleen als hij nodig is: terug naar vandaag en/of filter uitzetten
+  const info = (!thisWeek || ft) ? `<div class="infobar">
+      ${thisWeek ? '<span></span>' : '<button class="todaybtn" id="w-today">‹ Terug naar deze week</button>'}
+      ${ft ? `<button class="pill t fpill" id="w-fpill" style="${cvars(ft.color)}">Filter: ${esc(ft.name)} ✕</button>` : ''}
+    </div>` : '';
+  v.innerHTML = `${info}
+    <div class="wgrid" id="wgrid">${cells}</div>
+    ${total ? '' : '<div class="hintline">Tik op een dag om een afspraak te maken · veeg voor een andere week</div>'}`;
+  $('#w-set').onclick = () => { tab = 'settings'; render(); window.scrollTo(0, 0); };
+  if (ft) $('#w-fpill').onclick = () => { filter = 'all'; render(); };
+  if (!thisWeek) $('#w-today').onclick = () => { weekOf = weekStart(today()); render(); };
+  const g = $('#wgrid');
+  g.onclick = e => {
+    if (Date.now() - blockClick < 450) return;
+    const evEl = e.target.closest('[data-ev]');
+    if (evEl) { const ev = state.events.find(x => x.id === evEl.dataset.ev); if (ev) openEvent({ ev, occ: evEl.dataset.occ }); return; }
+    const cell = e.target.closest('[data-day]');
+    if (cell) openDay(cell.dataset.day);
+  };
+  bindSwipe(g);
+  g.querySelectorAll('.dcell').forEach(c => enableReorder(c.querySelector('.evs'), '.ev', c.dataset.day));
+  requestAnimationFrame(fitCells);
+}
+// past niet alles in een dag? Dan '+2 meer'
+function fitCells() {
+  document.querySelectorAll('#wgrid .evs').forEach(box => {
+    const evs = [...box.querySelectorAll('.ev')];
+    box.querySelector('.more')?.remove();
+    evs.forEach(e => e.hidden = false);
+    if (box.scrollHeight <= box.clientHeight + 1) return;
+    const more = document.createElement('div'); more.className = 'more'; box.appendChild(more);
+    let hidden = 0;
+    for (let i = evs.length - 1; i >= 0; i--) {
+      evs[i].hidden = true; hidden++; more.textContent = `+${hidden} meer`;
+      if (box.scrollHeight <= box.clientHeight + 1) break;
+    }
+  });
+}
+window.addEventListener('resize', () => { if (tab === 'week') fitCells(); });
+
+// vegen naar links/rechts = andere week
+function bindSwipe(el) {
+  let x0 = 0, y0 = 0, dx = 0, active = false, lock = null;
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length > 1) { active = false; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; active = true; lock = null; el.style.transition = 'none';
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!active) return;
+    if (dragActive) { active = false; el.style.transform = 'none'; el.style.opacity = 1; return; }
+    const x = e.touches[0].clientX - x0, y = e.touches[0].clientY - y0;
+    if (lock === null && (Math.abs(x) > 8 || Math.abs(y) > 8)) lock = Math.abs(x) > Math.abs(y) ? 'x' : 'y';
+    if (lock === 'x') { dx = x; el.style.transform = `translateX(${dx}px)`; el.style.opacity = 1 - Math.min(Math.abs(dx) / 700, .35); }
+  }, { passive: true });
+  const end = () => {
+    if (!active) return; active = false;
+    if (lock === 'x') blockClick = Date.now();
+    if (lock === 'x' && Math.abs(dx) > 60) {
+      const dir = dx < 0 ? 1 : -1;
+      el.style.transition = 'transform .16s ease-in, opacity .16s';
+      el.style.transform = `translateX(${dir > 0 ? -105 : 105}%)`; el.style.opacity = 0;
+      setTimeout(() => {
+        weekOf = addDays(weekOf, 7 * dir); render();
+        const g = $('#wgrid'); g.style.transition = 'none'; g.style.transform = `translateX(${dir > 0 ? 105 : -105}%)`; g.style.opacity = 0;
+        requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transition = 'transform .2s ease-out, opacity .2s'; g.style.transform = 'none'; g.style.opacity = 1; }));
+      }, 160);
+    } else {
+      el.style.transition = 'transform .2s ease, opacity .2s'; el.style.transform = 'none'; el.style.opacity = 1;
+    }
+  };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+}
+document.addEventListener('keydown', e => {
+  if (tab !== 'week' || $('#sheet').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  if (e.key === 'ArrowLeft') { weekOf = addDays(weekOf, -7); render(); }
+  if (e.key === 'ArrowRight') { weekOf = addDays(weekOf, 7); render(); }
+});
+
+/* ============ Dag (sheet) ============ */
+function itemHTML(o, opts = {}) {
+  const ev = o.ev, t = typeOf(ev.type);
+  const sub = [timeText(o), ev.loc ? esc(ev.loc) : '', ev.repeat !== 'none' ? REPEATS[ev.repeat].toLowerCase() : ''].filter(Boolean).join(' · ');
+  return `<div class="item ${opts.past ? 'past' : ''}" style="${cvars(t.color)}" data-ev="${ev.id}" data-occ="${o.occ}">
+    <span class="bar"></span>
+    <div class="main"><div class="t">${esc(ev.title)}</div><div class="s">${sub}</div>${ev.note ? `<div class="s note">${esc(ev.note)}</div>` : ''}</div>
+    <span class="pill t">${esc(t.name)}</span>
+  </div>`;
+}
+function openDay(d) {
+  const list = eventsOn(d);
+  const filtered = filter !== 'all' ? eventsOn(d, false).length - list.length : 0;
+  openSheet(`<h2>${fmtLong(d)} <span style="color:var(--muted);font-weight:500;font-size:15px">${parseISO(d).getFullYear() !== new Date().getFullYear() ? parseISO(d).getFullYear() : ''}</span></h2>
+    ${list.length ? `<div class="list" id="daylist">${list.map(o => itemHTML(o)).join('')}</div>` : '<div class="emptystate" style="padding:20px">Geen afspraken</div>'}
+    ${filtered ? `<p class="hint" style="margin:10px 2px 0">${filtered} afspraak${filtered > 1 ? 'en' : ''} verborgen door het filter</p>` : ''}
+    ${list.length > 1 && !filtered ? `<p class="hint" style="margin:10px 2px 0">Houd een afspraak vast en schuif hem omhoog of omlaag om de volgorde te veranderen.${state.order[d] ? ' <button class="linkbtn" id="d-reset">Weer op tijd zetten</button>' : ''}</p>` : ''}
+    <div class="actions"><button class="btn ghost" id="d-close">Sluiten</button><button class="btn primary" id="d-add">+ Afspraak</button></div>`, root => {
+    root.querySelector('#d-close').onclick = closeSheet;
+    root.querySelector('#d-add').onclick = () => openEvent({ date: d });
+    root.querySelectorAll('[data-ev]').forEach(it => it.onclick = () => { if (Date.now() - blockClick < 450) return; const ev = state.events.find(x => x.id === it.dataset.ev); if (ev) openEvent({ ev, occ: it.dataset.occ }); });
+    const dl = root.querySelector('#daylist'); if (dl) enableReorder(dl, '.item', d);
+    const rs = root.querySelector('#d-reset'); if (rs) rs.onclick = () => { delete state.order[d]; save(); render(); openDay(d); toast('Weer op tijd gezet'); };
+  });
+}
+
+/* ============ Afspraak maken / bewerken ============ */
+function defaultTimes(date) {
+  if (date === today()) { const n = new Date(); const s = Math.min(22 * 60, (n.getHours() + 1) * 60); return [fromMin(s), fromMin(s + 60)]; }
+  return ['09:00', '10:00'];
+}
+// ctx: { date } voor nieuw, { ev, occ } voor bestaand, { copy } voor kopie
+function openEvent(ctx) {
+  const ev = ctx.ev, src = ev || ctx.copy;
+  const occ = ctx.occ || (ev && ev.date);
+  const date = ev ? occ : (ctx.copy ? ctx.copy.date : ctx.date);
+  const [ds, de] = defaultTimes(date);
+  const f = {
+    title: src ? src.title : '', type: src ? src.type : (filter !== 'all' ? filter : state.types[0].id),
+    allDay: src ? !!src.allDay : false, date,
+    endDate: src && src.allDay && spanLen(src) ? addDays(date, spanLen(src)) : '',
+    start: src && !src.allDay ? src.start : ds, end: src && !src.allDay ? (src.end || src.start) : de,
+    repeat: src ? src.repeat : 'none', until: src ? src.until : '', loc: src ? src.loc || '' : '', note: src ? src.note || '' : '',
+  };
+  const typeChips = () => state.types.map(t => `<button type="button" class="chip t ${f.type === t.id ? 'on' : ''}" data-t="${esc(t.id)}" style="${cvars(t.color)}"><i class="dot"></i>${esc(t.name)}</button>`).join('');
+  openSheet(`<h2>${ev ? 'Afspraak bewerken' : ctx.copy ? 'Kopie maken' : 'Nieuwe afspraak'}</h2>
+    <div class="field"><label>Soort</label><div class="chips wrap" id="e-types">${typeChips()}</div></div>
+    <div class="field"><label>Onderwerp</label><input id="e-title" value="${esc(f.title)}" placeholder="Bijv. tandarts" autocomplete="off" enterkeyhint="done"></div>
+    <label class="toggle">Hele dag<input type="checkbox" id="e-allday" ${f.allDay ? 'checked' : ''}></label>
+    <div class="two">
+      <div class="field"><label id="e-date-l">Datum</label><input type="date" id="e-date" value="${f.date}"></div>
+      <div class="field" id="e-enddate-f"><label>t/m (meerdere dagen)</label><input type="date" id="e-enddate" value="${f.endDate}"></div>
+    </div>
+    <div class="two" id="e-times">
+      <div class="field"><label>Begin</label><input type="time" id="e-start" value="${f.start}"></div>
+      <div class="field"><label>Eind</label><input type="time" id="e-end" value="${f.end}"></div>
+    </div>
+    <div class="field"><label>Waar</label><input id="e-loc" value="${esc(f.loc)}" placeholder="Locatie (mag leeg)" autocomplete="off"></div>
+    <div class="two">
+      <div class="field"><label>Herhalen</label><select id="e-repeat">${Object.entries(REPEATS).map(([k, l]) => `<option value="${k}" ${f.repeat === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field" id="e-until-f"><label>Tot en met</label><input type="date" id="e-until" value="${f.until}"></div>
+    </div>
+    <div class="field"><label>Notitie</label><textarea id="e-note" placeholder="Mag leeg">${esc(f.note)}</textarea></div>
+    <div class="actions">
+      ${ev ? '<button class="btn danger" id="e-del">Verwijderen</button>' : ''}
+      <button class="btn ghost" id="e-cancel">Annuleren</button>
+      <button class="btn primary" id="e-save">Bewaren</button>
+    </div>
+    ${ev ? '<div style="text-align:center;margin-top:12px"><button class="linkbtn" id="e-copy">Kopiëren naar andere dag</button></div>' : ''}`, root => {
+    const q = s => root.querySelector(s);
+    const sync = () => {
+      const ad = q('#e-allday').checked;
+      q('#e-times').style.display = ad ? 'none' : '';
+      q('#e-enddate-f').style.visibility = ad ? 'visible' : 'hidden';
+      q('#e-until-f').style.visibility = q('#e-repeat').value === 'none' ? 'hidden' : 'visible';
+    };
+    sync();
+    q('#e-allday').onchange = sync; q('#e-repeat').onchange = sync;
+    q('#e-types').onclick = e => { const c = e.target.closest('[data-t]'); if (!c) return; f.type = c.dataset.t; q('#e-types').innerHTML = typeChips(); };
+    // eindtijd schuift mee met begintijd
+    let lastStart = q('#e-start').value;
+    q('#e-start').onchange = () => {
+      const s = q('#e-start').value; if (!s) return;
+      const dur = Math.max(0, toMin(q('#e-end').value || lastStart) - toMin(lastStart));
+      q('#e-end').value = fromMin(toMin(s) + (dur || 60)); lastStart = s;
+    };
+    q('#e-cancel').onclick = closeSheet;
+    if (!ev) setTimeout(() => { if (!f.title) q('#e-title').focus(); }, 280);
+    q('#e-title').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('#e-title').blur(); } };
+    q('#e-save').onclick = () => {
+      const data = {
+        title: q('#e-title').value.trim(), type: f.type, allDay: q('#e-allday').checked,
+        date: q('#e-date').value, endDate: '', start: q('#e-start').value || '09:00', end: q('#e-end').value || '',
+        repeat: q('#e-repeat').value, until: '', loc: q('#e-loc').value.trim(), note: q('#e-note').value.trim(),
+      };
+      if (!data.title) { toast('Vul een onderwerp in'); q('#e-title').focus(); return; }
+      if (!data.date) { toast('Kies een datum'); return; }
+      if (data.allDay) { const ed = q('#e-enddate').value; if (ed && ed > data.date) data.endDate = ed; data.start = ''; data.end = ''; }
+      else if (data.end && toMin(data.end) < toMin(data.start)) data.end = fromMin(toMin(data.start) + 60);
+      if (data.repeat !== 'none') { const u = q('#e-until').value; if (u && u >= data.date) data.until = u; }
+      saveEvent(ctx, data);
+    };
+    if (ev) {
+      q('#e-copy').onclick = () => openEvent({ copy: { ...ev, date: occ, repeat: 'none', until: '' } });
+      const del = q('#e-del');
+      del.onclick = () => {
+        if (ev.repeat !== 'none') return askDelete(ev, occ);
+        if (del.dataset.sure) { state.events = state.events.filter(x => x.id !== ev.id); done('Afspraak verwijderd'); }
+        else { del.dataset.sure = 1; del.textContent = 'Zeker weten?'; }
+      };
+    }
+  });
+}
+function done(msg) { save(); closeSheet(); render(); if (msg) toast(msg); }
+function saveEvent(ctx, data) {
+  const ev = ctx.ev;
+  if (!ev) {
+    state.events.push({ id: uid(), skip: [], ...data });
+    if (tab === 'week' && (data.date < weekOf || data.date > addDays(weekOf, 6))) { weekOf = weekStart(data.date); }
+    return done(ctx.copy ? 'Kopie gemaakt' : 'Afspraak toegevoegd');
+  }
+  const occ = ctx.occ || ev.date;
+  // eenmalige afspraak, of de herhaling zelf is aangepast: gewoon alles bijwerken
+  if (ev.repeat === 'none' || data.repeat !== ev.repeat) {
+    if (ev.repeat !== 'none' && data.repeat !== 'none') {
+      // reeks met nieuwe herhaling: begin houden, behalve als de datum verschoven is
+      const shift = diffDays(occ, data.date);
+      data.date = addDays(ev.date, shift);
+      if (data.endDate) data.endDate = addDays(data.date, diffDays(addDays(occ, shift), data.endDate));
+    }
+    Object.assign(ev, data);
+    if (ev.repeat === 'none') ev.skip = [];
+    return done('Bewaard');
+  }
+  openSheet(`<h2>Dit is een herhalende afspraak</h2>
+    <p class="hint" style="margin:0 2px 14px">Wil je alleen deze keer aanpassen, of de hele reeks?</p>
+    <div class="choice">
+      <button class="btn primary" id="c-one">Alleen deze keer<small>${fmtLong(occ)}</small></button>
+      <button class="btn ghost" id="c-all">Alle keren<small>${REPEATS[ev.repeat]}</small></button>
+      <button class="btn ghost" id="c-back" style="background:none;border:none;color:var(--muted)">Annuleren</button>
+    </div>`, root => {
+    root.querySelector('#c-one').onclick = () => {
+      ev.skip.push(occ);
+      state.events.push({ id: uid(), skip: [], ...data, repeat: 'none', until: '' });
+      done('Alleen deze keer aangepast');
+    };
+    root.querySelector('#c-all').onclick = () => {
+      const shift = diffDays(occ, data.date);
+      const len = data.endDate ? diffDays(data.date, data.endDate) : 0;
+      const start = addDays(ev.date, shift);
+      Object.assign(ev, { ...data, date: start, endDate: len ? addDays(start, len) : '', until: data.until || ev.until, skip: shift ? ev.skip.map(s => addDays(s, shift)) : ev.skip });
+      done('Hele reeks aangepast');
+    };
+    root.querySelector('#c-back').onclick = () => openEvent(ctx);
+  });
+}
+function askDelete(ev, occ) {
+  openSheet(`<h2>Herhalende afspraak verwijderen</h2>
+    <p class="hint" style="margin:0 2px 14px">${esc(ev.title)} · ${REPEATS[ev.repeat].toLowerCase()}</p>
+    <div class="choice">
+      <button class="btn ghost" id="x-one">Alleen deze keer<small>${fmtLong(occ)}</small></button>
+      <button class="btn ghost" id="x-next">Deze en alle volgende keren</button>
+      <button class="btn ghost" id="x-all" style="color:var(--warn)">De hele reeks</button>
+      <button class="btn ghost" id="x-back" style="background:none;border:none;color:var(--muted)">Annuleren</button>
+    </div>`, root => {
+    root.querySelector('#x-one').onclick = () => { ev.skip.push(occ); done('Deze keer verwijderd'); };
+    root.querySelector('#x-next').onclick = () => {
+      const u = addDays(occ, -1);
+      if (u < ev.date) state.events = state.events.filter(x => x.id !== ev.id); else ev.until = u;
+      done('Verwijderd vanaf ' + fmtDate(occ));
+    };
+    root.querySelector('#x-all').onclick = () => { state.events = state.events.filter(x => x.id !== ev.id); done('Reeks verwijderd'); };
+    root.querySelector('#x-back').onclick = () => openEvent({ ev, occ });
+  });
+}
+
+/* ============ Zoeken (in Instellingen) ============ */
+function searchHTML() {
+  const t = today(), q = query.trim().toLowerCase();
+  if (!q) return '';
+  const groups = []; let count = 0;
+  // een jaar terug en twee jaar vooruit
+  for (let i = -365; i <= 730 && count < 100; i++) {
+    const d = addDays(t, i);
+    const hits = eventsOn(d, false).filter(o => (o.occ === d || (d === t && o.occ < t)) &&
+      `${o.ev.title} ${o.ev.loc || ''} ${o.ev.note || ''}`.toLowerCase().includes(q));
+    if (hits.length) { groups.push([d, hits]); count += hits.length; }
+  }
+  if (!groups.length) return '<div class="emptystate" style="padding:16px">Niets gevonden</div>';
+  return groups.map(([d, list]) => `<div class="section-h" style="margin:14px 4px 6px">${cap(DAYNAMES[wd(d) - 1])} ${fmtDateY(d)}</div>
+    <div class="list">${list.map(o => itemHTML(o, { past: d < t })).join('')}</div>`).join('');
+}
+
+function bindItems(root) {
+  root.querySelectorAll('[data-ev]').forEach(it => it.onclick = () => { const ev = state.events.find(x => x.id === it.dataset.ev); if (ev) openEvent({ ev, occ: it.dataset.occ }); });
+}
+/* ============ Instellingen ============ */
+function renderSettings() {
+  const v = $('#v-settings');
+  $('#title').textContent = 'Instellingen'; $('#title').onclick = null;
+  $('#hdr-actions').innerHTML = `<button class="btn primary small" id="s-done">Klaar</button>`;
+  $('#s-done').onclick = () => { tab = 'week'; render(); };
+  const fs = state.settings.fontScale || 1;
+  const FS = [[0.9, 'Klein'], [1, 'Normaal'], [1.15, 'Groot'], [1.3, 'Extra groot']];
+  const fchip = (id, name, color) => `<button class="chip ${color ? 't' : ''} ${filter === id ? 'on' : ''}" data-f="${esc(id)}" ${color ? `style="${cvars(color)}"` : ''}>${color ? '<i class="dot"></i>' : ''}${esc(name)}</button>`;
+  const bl = backupLabel();
+  const counts = Object.fromEntries(state.types.map(t => [t.id, state.events.filter(e => e.type === t.id).length]));
+  v.innerHTML = `
+    <div class="card">
+      <h3>Zoeken</h3>
+      <div class="search">${ICON.search}<input id="s-q" type="search" placeholder="Zoek in je afspraken" value="${esc(query)}" autocomplete="off"></div>
+      <div id="s-res">${searchHTML()}</div>
+    </div>
+    <div class="card">
+      <h3>Filter</h3>
+      <p>Laat in de week alleen afspraken van één soort zien.</p>
+      <div class="chips wrap" id="s-filter">${fchip('all', 'Alles', null)}${state.types.map(t => fchip(t.id, t.name, t.color)).join('')}</div>
+    </div>
+    <div class="card">
+      <h3>Lettergrootte</h3>
+      <p>Hoe groot de tekst in de week is.</p>
+      <div class="seg" id="s-fs">${FS.map(([v, l]) => `<button class="${v === fs ? 'on' : ''}" data-fs="${v}">${l}</button>`).join('')}</div>
+      <div class="fsprev" style="--fs:${fs}"><div class="dhead"><span>Maandag</span><b>14</b></div>
+        <div class="evs"><div class="ev ad" style="${cvars(state.types[0].color)}"><span class="tt">Hele dag</span></div><div class="ev" style="${cvars((state.types[1] || state.types[0]).color)}"><span class="tm">09:30</span><span class="tt">Voorbeeld afspraak</span></div></div></div>
+    </div>
+    <div class="card">
+      <h3>Soorten afspraken</h3>
+      <p>Elke soort heeft een eigen kleur in de agenda. Tik om de naam of kleur te wijzigen.</p>
+      <div class="picklist">${state.types.map(t => `<div class="pick" data-type="${esc(t.id)}" style="${cvars(t.color)}"><i class="dot"></i><span class="nm">${esc(t.name)}</span><small>${counts[t.id] || 0}</small></div>`).join('')}</div>
+      <button class="addbtn2" style="width:100%" id="s-addtype">+ Nieuwe soort</button>
+    </div>
+    <div class="card">
+      <h3>Backup</h3>
+      <div class="backupstatus ${bl.warn ? 'warn' : 'ok'}">${esc(bl.text)}</div>
+      <p>Je afspraken staan alleen op deze telefoon. Bewaar af en toe een backup in iCloud Drive of je mail.</p>
+      <div class="actions" style="margin-top:0">
+        <button class="btn primary" id="s-export">Backup maken</button>
+        <button class="btn ghost" id="s-import">Terugzetten</button>
+      </div>
+      <input type="file" id="s-file" accept="application/json,.json" hidden>
+    </div>
+    <div class="card">
+      <h3>Opruimen</h3>
+      <p>Verwijder eenmalige afspraken die langer dan een jaar geleden zijn.</p>
+      <div class="actions" style="margin-top:0"><button class="btn ghost" id="s-clean">Oude afspraken opruimen</button></div>
+      <div class="actions"><button class="btn ghost" id="s-reset" style="color:var(--warn)">Alles wissen</button></div>
+    </div>
+    <div class="card"><h3>Over deze app</h3><p class="num" style="margin:0">Agenda <b style="color:var(--ink)">versie ${APP_VERSION}</b> · ${fmtDateY(APP_DATE)}<br>${window.Capacitor ? 'iPhone-app' : 'Web-app'}</p></div>`;
+  v.querySelectorAll('[data-type]').forEach(p => p.onclick = () => openType(p.dataset.type));
+  const sq = $('#s-q');
+  sq.oninput = () => { query = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { $('#s-res').innerHTML = searchHTML(); bindItems($('#s-res')); }, 200); };
+  bindItems($('#s-res'));
+  $('#s-filter').onclick = e => { const c = e.target.closest('[data-f]'); if (!c) return; filter = c.dataset.f; render(); toast(filter === 'all' ? 'Filter uit' : 'Filter: ' + typeOf(filter).name); };
+  $('#s-fs').onclick = e => { const b = e.target.closest('[data-fs]'); if (!b) return; state.settings.fontScale = Number(b.dataset.fs); save(); render(); };
+  $('#s-addtype').onclick = () => openType(null);
+  $('#s-export').onclick = exportData;
+  $('#s-import').onclick = () => $('#s-file').click();
+  $('#s-file').onchange = e => importData(e.target.files[0]);
+  $('#s-clean').onclick = () => {
+    const limit = addDays(today(), -365), before = state.events.length;
+    state.events = state.events.filter(e => e.repeat !== 'none' || (e.endDate || e.date) >= limit);
+    Object.keys(state.order).forEach(k => { if (k < limit) delete state.order[k]; });
+    save(); render(); toast(before - state.events.length ? `${before - state.events.length} opgeruimd` : 'Niets om op te ruimen');
+  };
+  const rs = $('#s-reset');
+  rs.onclick = () => { if (rs.dataset.sure) { state = seed(); save(); render(); toast('Gewist'); } else { rs.dataset.sure = 1; rs.textContent = 'Tik nogmaals om alles te wissen'; } };
+}
+// overzicht van alle soorten (via 'Soorten beheren' bij de filter)
+function openTypes() {
+  const counts = id => state.events.filter(e => e.type === id).length;
+  openSheet(`<h2>Soorten afspraken</h2>
+    <p class="hint" style="margin:-6px 2px 12px">Tik op een soort om de naam of kleur te wijzigen. Met de pijltjes zet je ze in een andere volgorde.</p>
+    <div class="picklist" id="ts-list">${state.types.map((t, i) => `<div class="pick" data-type="${esc(t.id)}" style="${cvars(t.color)}">
+      <i class="dot"></i><span class="nm">${esc(t.name)}</span><small>${counts(t.id)}</small>
+      <button class="mv" data-mv="-1" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Omhoog">↑</button>
+      <button class="mv" data-mv="1" data-i="${i}" ${i === state.types.length - 1 ? 'disabled' : ''} aria-label="Omlaag">↓</button></div>`).join('')}</div>
+    <div class="actions"><button class="btn ghost" id="ts-close">Klaar</button><button class="btn primary" id="ts-add">+ Nieuwe soort</button></div>`, root => {
+    root.querySelector('#ts-close').onclick = closeSheet;
+    root.querySelector('#ts-add').onclick = () => openType(null, true);
+    root.querySelector('#ts-list').onclick = e => {
+      const mv = e.target.closest('[data-mv]');
+      if (mv) { const i = +mv.dataset.i, j = i + +mv.dataset.mv; [state.types[i], state.types[j]] = [state.types[j], state.types[i]]; save(); render(); openTypes(); return; }
+      const p = e.target.closest('[data-type]'); if (p) openType(p.dataset.type, true);
+    };
+  });
+}
+function openType(id, back) {
+  const t = id ? state.types.find(x => x.id === id) : null;
+  const used = new Set(state.types.map(x => x.color));
+  let color = t ? t.color : (Object.keys(COLORS).find(k => !used.has(k)) || 'bordeaux');
+  const n = t ? state.events.filter(e => e.type === t.id).length : 0;
+  const isCustom = () => !COLORS[color];
+  const custom = () => isCustom() ? colorPair(color)[0] : '#8FB8A8';
+  const sw = () => Object.keys(COLORS).map(k => `<button type="button" class="sw ${k === color ? 'on' : ''}" data-c="${k}" style="${cvars(k)}" aria-label="${COLORS[k].name}" title="${COLORS[k].name}">${ICON.check}</button>`).join('') +
+    `<label class="sw custom ${isCustom() ? 'on' : ''}" style="${isCustom() ? cvars(color) : ''}" title="Eigen kleur">${isCustom() ? ICON.check : '<span>Eigen</span>'}<input type="color" id="t-custom" value="${custom()}"></label>`;
+  const after = () => { if (back) { render(); openTypes(); } else done(); };
+  openSheet(`<h2>${t ? 'Soort wijzigen' : 'Nieuwe soort'}</h2>
+    <div class="field"><label>Naam</label><input id="t-name" value="${esc(t ? t.name : '')}" placeholder="Bijv. Sport" autocomplete="off"></div>
+    <div class="field"><label>Kleur <span id="t-cname" style="color:var(--ink);font-weight:600"></span></label><div class="swatches" id="t-sw">${sw()}</div></div>
+    <div class="preview" id="t-prev"></div>
+    <div class="actions">
+      ${t && state.types.length > 1 ? '<button class="btn danger" id="t-del">Verwijderen</button>' : ''}
+      <button class="btn ghost" id="t-cancel">${back ? 'Terug' : 'Annuleren'}</button>
+      <button class="btn primary" id="t-save">Bewaren</button>
+    </div>`, root => {
+    const q = s => root.querySelector(s);
+    const prev = () => {
+      q('#t-cname').textContent = isCustom() ? '· eigen kleur' : '· ' + COLORS[color].name;
+      q('#t-prev').innerHTML = `<div class="ev" style="${cvars(color)};font-size:14px;padding:6px 10px"><span class="tm">10:00</span><span class="tt">${esc(q('#t-name').value || 'Voorbeeld')}</span></div><span class="pill t" style="${cvars(color)}">${esc(q('#t-name').value || 'Voorbeeld')}</span>`;
+    };
+    const bindCustom = () => { const c = q('#t-custom'); c.oninput = c.onchange = () => { color = c.value.toUpperCase(); q('#t-sw').innerHTML = sw(); bindCustom(); prev(); }; };
+    prev(); bindCustom();
+    q('#t-name').oninput = prev;
+    q('#t-sw').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; color = b.dataset.c; q('#t-sw').innerHTML = sw(); bindCustom(); prev(); };
+    q('#t-cancel').onclick = () => back ? openTypes() : closeSheet();
+    if (!t) setTimeout(() => q('#t-name').focus(), 280);
+    q('#t-save').onclick = () => {
+      const name = q('#t-name').value.trim();
+      if (!name) { toast('Geef de soort een naam'); return; }
+      if (t) Object.assign(t, { name, color }); else state.types.push({ id: uid(), name, color });
+      save(); toast('Bewaard'); after();
+    };
+    const del = q('#t-del');
+    if (del) del.onclick = () => {
+      const rest = state.types.filter(x => x.id !== t.id);
+      if (n && !del.dataset.sure) { del.dataset.sure = 1; del.textContent = `${n} afspraken worden ${rest[0].name}`; return; }
+      if (!n && !del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker weten?'; return; }
+      state.events.forEach(e => { if (e.type === t.id) e.type = rest[0].id; });
+      state.types = rest; if (filter === t.id) filter = 'all';
+      save(); toast('Soort verwijderd'); after();
+    };
+  });
+}
+
+/* ============ Backup ============ */
+const LB_KEY = 'agenda-last-backup';
+const lastBackup = () => { try { return localStorage.getItem(LB_KEY); } catch { return null; } };
+function markBackup() { try { localStorage.setItem(LB_KEY, new Date().toISOString()); } catch {} toast('Backup gemaakt'); if (tab === 'settings') render(); }
+function backupLabel() {
+  const lb = lastBackup();
+  if (!lb) return { text: 'Nog geen backup gemaakt', warn: true };
+  const d = new Date(lb), days = Math.floor((Date.now() - d) / 864e5);
+  const when = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' om ' + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  return { text: `Laatste backup: ${when}`, warn: days >= 30, days };
+}
+async function exportData() {
+  const name = `agenda-backup-${today()}.json`;
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Agenda backup' }); markBackup(); return; }
+  } catch (e) { if (e.name === 'AbortError') { toast('Backup geannuleerd'); return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  markBackup();
+}
+function importData(file) {
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const d = JSON.parse(fr.result); if (!Array.isArray(d.events)) throw 0;
+      state = { version: 1, events: d.events, types: d.types, settings: d.settings || {}, order: d.order || {} }; normalize(); save(); render(); toast('Backup teruggezet');
+    } catch { toast('Dit is geen geldig backupbestand'); }
+  };
+  fr.readAsText(file);
+}
+
+/* ============ Render ============ */
+function render() {
+  if (tab !== 'week' && tab !== 'settings') tab = 'week';
+  document.documentElement.style.setProperty('--fs', state.settings.fontScale || 1);
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + tab));
+  document.body.classList.toggle('weekmode', tab === 'week');
+  ({ week: renderWeek, settings: renderSettings })[tab]();
+}
+render();
+if (darkMQ.addEventListener) darkMQ.addEventListener('change', render);
+try {
+  const seen = localStorage.getItem('agenda-seen-version');
+  if (seen && seen !== APP_VERSION) setTimeout(() => toast(`Bijgewerkt naar versie ${APP_VERSION}`), 400);
+  localStorage.setItem('agenda-seen-version', APP_VERSION);
+} catch {}
+// Kom je de volgende dag terug in de app, dan klopt 'vandaag' weer
+let lastToday = today();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const t = today();
+  if (t !== lastToday) { if (weekOf === weekStart(lastToday)) weekOf = weekStart(t); lastToday = t; }
+  render();
+});
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+</script>
 </body>
 </html>
